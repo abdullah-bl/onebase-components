@@ -9,6 +9,7 @@ own tables, typed config, crons, HTTP routes, and no-codegen client exposure.
 | --- | --- |
 | [`@onebase/teams`](packages/teams) | Teams with opt-in roles (`owner/admin/member` by default) |
 | [`@onebase/app-store`](packages/app-store) | Apple App Store: JWS verification, Server Notifications V2 webhook, StoreKit 2 transaction sync, subscription state |
+| [`@onebase/streampay`](packages/streampay) | StreamPay (Saudi payments): checkout links, signed webhooks, payment and subscription state, refunds |
 | [`@onebase/entitlements`](packages/entitlements) | Plans, limits, and usage; can be driven by app-store events |
 | [`@onebase/push`](packages/push) | Push notifications: APNs and FCM, device registry, dead-token cleanup |
 | [`@onebase/email`](packages/email) | Email transports (Resend, Postmark, SMTP) + onebase auth `sendCode` helper |
