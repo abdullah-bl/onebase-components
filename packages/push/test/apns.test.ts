@@ -75,3 +75,23 @@ describe("apns", () => {
     expect(await responding(429, "TooManyRequests").send("tok", "production", {})).toMatchObject({ ok: false, dead: false });
   });
 });
+
+describe("apns transport", () => {
+  test("a network failure is reported, not thrown, and keeps the token", async () => {
+    const { config } = await testConfig();
+    const client = createApnsClient(config, {
+      fetchImpl: (async () => {
+        throw new Error("Malformed_HTTP_Response");
+      }) as unknown as typeof fetch,
+    });
+    expect(await client.send("abc", "sandbox", {})).toEqual({ ok: false, status: 0, reason: "Malformed_HTTP_Response", dead: false });
+  });
+
+  test.skipIf(!process.env.APNS_LIVE)("default transport reaches APNs over HTTP/2", async () => {
+    const { config } = await testConfig();
+    const result = await createApnsClient(config).send("abc", "sandbox", {});
+    // A real HTTP/2 reply from Apple: it rejects our made-up key, not the protocol.
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.status).toBe(403);
+  });
+});
