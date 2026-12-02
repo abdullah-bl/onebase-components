@@ -125,6 +125,21 @@ const findSubscription = (ctx: any, subscriptionId: string) => byIndex(ctx, "sub
 const str = (value: unknown): string | undefined => (typeof value === "string" && value !== "" ? value : undefined);
 const lower = (value: string | null | undefined) => (value ? value.toLowerCase() : undefined);
 
+/**
+ * StreamPay sends times as ISO strings, often without a zone ("2026-12-02T10:00:00"). Those are
+ * UTC, but `Date.parse` reads a zoneless date-time as local time, so the server's time zone would
+ * shift every period end. Read zoneless values as UTC; keep an explicit `Z` or offset as given.
+ */
+export const parseStreamPayTime = (value: unknown): number | undefined => {
+  const raw = str(value)?.trim();
+  if (!raw) return undefined;
+  const hasTime = /T|\s\d{2}:/.test(raw);
+  const hasZone = /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(raw);
+  const iso = hasTime && !hasZone ? `${raw.replace(" ", "T")}Z` : raw;
+  const ms = Date.parse(iso);
+  return Number.isFinite(ms) ? ms : undefined;
+};
+
 /** What a payment event says about the payment's status when the payload has none. */
 const PAYMENT_STATUS_BY_TYPE: Record<string, string> = {
   PAYMENT_SUCCEEDED: "succeeded",
@@ -271,8 +286,8 @@ const applyEvent = internalMutation({
       }
       const data = (event.payload.data ?? {}) as Record<string, unknown>;
       const subData = (data.subscription ?? {}) as Record<string, unknown>;
-      const periodEnd = Date.parse(str(subData.current_period_end) ?? "");
-      if (Number.isFinite(periodEnd)) patch.currentPeriodEndMs = periodEnd;
+      const periodEnd = parseStreamPayTime(subData.current_period_end);
+      if (periodEnd !== undefined) patch.currentPeriodEndMs = periodEnd;
       if (typeof subData.cancel_at_period_end === "boolean" && !stale) patch.cancelAtPeriodEnd = subData.cancel_at_period_end;
 
       if (current) await ctx.db.patch(current._id, patch);
@@ -475,12 +490,12 @@ const recordSubscription = internalMutation({
   handler: async (ctx, { subscription }) => {
     const s = subscription as Subscription;
     const current = await findSubscription(ctx, s.id);
-    const periodEnd = Date.parse(str(s.current_period_end) ?? "");
+    const periodEnd = parseStreamPayTime(s.current_period_end);
     const patch = {
       subscriptionId: s.id,
       status: lower(s.status) ?? current?.status ?? "inactive",
       cancelAtPeriodEnd: typeof s.cancel_at_period_end === "boolean" ? s.cancel_at_period_end : (current?.cancelAtPeriodEnd ?? false),
-      currentPeriodEndMs: Number.isFinite(periodEnd) ? periodEnd : current?.currentPeriodEndMs,
+      currentPeriodEndMs: periodEnd ?? current?.currentPeriodEndMs,
       updatedAtMs: Date.now(),
     };
     if (current) await ctx.db.patch(current._id, patch);
