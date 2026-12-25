@@ -1,5 +1,7 @@
 # onebase-components
 
+> **Moved.** These packages now live in the OneBase repository, under [`packages/`](https://github.com/abdullah-bl/onebase/tree/main/packages). This repository is archived and no longer updated. Please open issues and pull requests in [abdullah-bl/onebase](https://github.com/abdullah-bl/onebase).
+
 Optional, install-what-you-need components for [OneBase](../onebase). Each
 component is its own package, so apps install and mount only what they use.
 All packages follow the [onebase component model](../onebase/docs/components-authoring.md):
